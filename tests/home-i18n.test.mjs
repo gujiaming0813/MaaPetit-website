@@ -19,13 +19,29 @@ function openHome(language, saved, path = "/") {
   return result;
 }
 
-test("首页尊重显式中文链接、手动偏好和浏览器首选语言", () => {
+test("首页忽略旧版保存的语言，尊重显式中文链接和浏览器首选语言", () => {
   assert.equal(openHome("zh-TW"), "/");
   assert.equal(openHome(undefined), "/");
   assert.equal(openHome("fr-FR", undefined, "/?from=docs#features"), "/en/?from=docs#features");
-  assert.equal(openHome("zh-CN", "en"), "/en/");
-  assert.equal(openHome("en-US", "zh"), "/");
-  assert.equal(openHome("en-US", "en", "/?lang=zh"), "/?lang=zh");
+  assert.equal(openHome("zh-CN", "en"), "/");
+  assert.equal(openHome("en-US", "zh"), "/en/");
+  assert.equal(openHome("en-US", "en", "/?lang=zh&from=docs#features"), "/?lang=zh&from=docs#features");
+  assert.equal(openHome("zh-CN", "en", "/?lang=zh&from=docs#features"), "/?from=docs#features");
+});
+
+test("首屏跟随浏览器配色，首页和交互脚本不再使用旧的主题和语言存储键", () => {
+  const page = read("dist/en/index.html");
+  const init = page.match(/<script>(.*?)<\/script>/s)[1];
+  const app = read("dist" + page.match(/<script src="([^"]+)" defer>/)[1]);
+  assert.doesNotMatch(read("dist/index.html") + page + app, /maapetit-(theme|lang)/);
+  for (const dark of [false, true]) {
+    const dataset = {};
+    runInNewContext(init, {
+      document: { documentElement: { dataset }, querySelector: () => null },
+      window: { matchMedia: (query) => ({ matches: query === "(prefers-color-scheme: dark)" && dark }) },
+    });
+    assert.equal(dataset.theme, dark ? "night" : "day");
+  }
 });
 
 test("中英文首页使用同一套文案键，切换链接指向另一语言的首页", () => {

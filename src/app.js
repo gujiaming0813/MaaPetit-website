@@ -12,9 +12,6 @@ document.querySelector(".lang-switch")?.addEventListener("click", (event) => {
     target.hash = location.hash;
     link.href = target.href;
   }
-  try {
-    localStorage.setItem("maapetit-lang", isEn ? "zh" : "en");
-  } catch {}
 });
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -83,42 +80,35 @@ document.querySelectorAll("[data-copy-qq]").forEach((el) => {
 /* ========= 1. DAY/NIGHT TOGGLE + LOCKED SCHEME 7 SOFT BLUR BREATH ========= */
 const colorSchemeQuery = matchMedia("(prefers-color-scheme: dark)");
 let switching = false;
+let targetTheme = root.dataset.theme;
 let ensureOppositeSprites = () => {};
 
-function applyThemeSwitch(next, savePref = true) {
-  if (switching) return;
-  if ((next === "night") === isNightTheme()) return;
+function applyThemeSwitch(next) {
+  // Keep only the latest request while a transition is in progress.
+  targetTheme = next;
+  if (switching || next === root.dataset.theme) return;
   switching = true;
   ensureOppositeSprites(next);
 
-  const persist = () => {
-    if (!savePref) return;
-    try {
-      localStorage.setItem("maapetit-theme", next);
-    } catch {}
+  const update = () => {
+    root.dataset.theme = next;
+    syncThemeMeta();
+    window.renderSkyNow?.();
+    window.syncThemeAwareShot?.();
+  };
+  const finish = () => {
+    root.classList.remove("vt-snap");
+    switching = false;
+    if (targetTheme !== next) applyThemeSwitch(targetTheme);
   };
 
   if (!reducedMotion.matches && typeof document.startViewTransition === "function") {
     root.classList.add("vt-snap");
-    const vt = document.startViewTransition(() => {
-      root.setAttribute("data-theme", next);
-      persist();
-      syncThemeMeta();
-      window.renderSkyNow?.();
-      window.syncThemeAwareShot?.();
-    });
-    const finish = () => {
-      root.classList.remove("vt-snap");
-      switching = false;
-    };
+    const vt = document.startViewTransition(update);
     vt.ready.catch(() => {});
     vt.finished.then(finish, finish);
   } else {
-    root.setAttribute("data-theme", next);
-    persist();
-    syncThemeMeta();
-    window.renderSkyNow?.();
-    window.syncThemeAwareShot?.();
+    update();
     const main = document.getElementById("main");
     if (!reducedMotion.matches && typeof main?.animate === "function") {
       const animation = main.animate(
@@ -128,10 +118,9 @@ function applyThemeSwitch(next, savePref = true) {
         ],
         { duration: 620, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
       );
-      const finish = () => { switching = false; };
       animation.finished.then(finish, finish);
     } else {
-      switching = false;
+      finish();
     }
   }
 }
@@ -140,21 +129,19 @@ const themeToggleBtn = document.getElementById("themeToggle");
 if (themeToggleBtn) {
   themeToggleBtn.addEventListener("pointerenter", () => ensureOppositeSprites(isNightTheme() ? "day" : "night"), { once: true, passive: true });
   themeToggleBtn.addEventListener("click", () => {
-    applyThemeSwitch(isNightTheme() ? "day" : "night", true);
+    applyThemeSwitch(targetTheme === "night" ? "day" : "night");
   });
 }
 
 const onSystemSchemeChange = (e) => {
-  try {
-    if (localStorage.getItem("maapetit-theme")) return;
-  } catch {}
-  applyThemeSwitch(e.matches ? "night" : "day", false);
+  applyThemeSwitch(e.matches ? "night" : "day");
 };
 if (typeof colorSchemeQuery.addEventListener === "function") {
   colorSchemeQuery.addEventListener("change", onSystemSchemeChange);
 } else if (typeof colorSchemeQuery.addListener === "function") {
   colorSchemeQuery.addListener(onSystemSchemeChange);
 }
+onSystemSchemeChange(colorSchemeQuery);
 
 /* ========= 2. TOPBAR SCROLL PROGRESS, LOGO SCHEME E, SCROLL HINT & MOBILE DRAWER ========= */
 const topbarEl = document.querySelector(".topbar");

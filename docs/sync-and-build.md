@@ -21,8 +21,8 @@ const source = path.resolve(process.env.MAAPETIT_SOURCE_DIR || path.join(root, "
 
 `build.mjs` 将 `src/home-copy.mjs` 接入现有的 `COPY` 字典，使用同一份 `src/home.html` 生成中文首页 `/` 和英文首页 `/en/`。每页只包含当前语言的下载提示、功能介绍和截图说明。
 
-- 访问 `/` 时，`src/home-language.js` 优先读取上次手动选择的 `localStorage["maapetit-lang"]`。没有有效记录时读取浏览器首选语言。中文（`zh` 或 `zh-*`）和无法获取语言时显示中文，其余语言进入英文首页。
-- 直接访问 `/?lang=zh`、`/en/` 或具体文档时，以链接指定的语言为准。手动切换首页会保留其他查询参数和锚点。浏览器禁止本地存储时仍可切换，但不会记住选择。
+- 每次访问 `/` 时，`src/home-language.js` 读取浏览器首选语言。中文（`zh` 或 `zh-*`）和无法获取语言时显示中文，其余语言进入英文首页。
+- 直接访问 `/?lang=zh`、`/en/` 或具体文档时，以链接指定的语言为准。手动切换首页会保留其他查询参数和锚点。网站不读取或保存手动选择的语言。
 - 执行 `npm run build` 后，用 `node --test` 检查语言优先级、双语文案和生成的首页及文档链接。
 
 ## 2. 双语多页文档站模式（存在 `docs/nav.json`）

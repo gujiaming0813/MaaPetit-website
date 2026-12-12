@@ -808,7 +808,7 @@ const homeLanguage = await esbuildTransform(await readFile(path.join(root, "src"
   loader: "js", minify: true, target: ["es2020"], format: "iife",
 });
 
-const antiFlash = `(function(){var d=document.documentElement,t='';try{var s=localStorage.getItem('maapetit-theme');if(s==='day'||s==='night')t=s;else if(s==='light')t='day';else if(s==='dark')t='night'}catch(e){}if(!t){try{t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'}catch(e){t='day'}}d.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='night'?'#0B172B':'#FBF8F1')})()`;
+const antiFlash = `(function(){var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=dark?'night':'day';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',dark?'#0B172B':'#FBF8F1')})()`;
 
 const assetUrl = (name) => imageUrlMap.get(`/assets/${name}`) || `/assets/${name}`;
 const heroBgDayUrl = assetUrl("hero-bg-day.jpg");
