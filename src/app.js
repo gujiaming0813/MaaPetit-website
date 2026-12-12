@@ -1,5 +1,22 @@
 const root = document.documentElement;
 const isEn = root.lang === "en";
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+document.querySelector(".lang-switch")?.addEventListener("click", (event) => {
+  const link = event.currentTarget;
+  if (document.body.dataset.page === "home") {
+    const target = new URL(link.href);
+    target.search = location.search;
+    if (isEn) target.searchParams.set("lang", "zh");
+    else target.searchParams.delete("lang");
+    target.hash = location.hash;
+    link.href = target.href;
+  }
+  try {
+    localStorage.setItem("maapetit-lang", isEn ? "zh" : "en");
+  } catch {}
+});
+
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const isNightTheme = () => {
   const t = root.dataset.theme;
@@ -262,6 +279,8 @@ if (mobileMenuBtn && mobileDrawer) {
 }
 
 /* ========= 3. COMPONENT 03: DOWNLOAD SPLIT BUTTON & DROPDOWN + GITHUB LIVE SYNC ========= */
+const homeDataEl = document.getElementById("home-data");
+const homeData = homeDataEl && JSON.parse(homeDataEl.textContent);
 const dlWrap = document.getElementById("dlWrap");
 const dlCaretBtn = document.getElementById("dlCaretBtn");
 const dlMainBtn = document.getElementById("dlMainBtn");
@@ -295,23 +314,18 @@ if (dlWrap && dlCaretBtn) {
     return "win-x64";
   };
 
-  const PLATFORM_LABELS = {
-    "win-x64": "Windows x64 下载",
-    "win-arm64": "Windows ARM64 下载",
-  };
-
   detectWindowsPlatform().then((plat) => {
     if (!plat) return;
     const matchOpt = dlWrap.querySelector(`.dl-option[data-dl-platform="${plat}"]`);
     if (!matchOpt || !dlMainBtn || !dlMainLabel) return;
     dlMainBtn.dataset.dlPlatform = plat;
     dlMainBtn.href = matchOpt.href;
-    dlMainLabel.textContent = PLATFORM_LABELS[plat] || dlMainLabel.textContent;
+    dlMainLabel.textContent = homeData.downloads[plat] || dlMainLabel.textContent;
     const nameSpan = matchOpt.querySelector("span");
     if (nameSpan) {
       const tag = document.createElement("span");
       tag.className = "dl-option-tag";
-      tag.textContent = "当前设备";
+      tag.textContent = homeData.device;
       nameSpan.append(tag);
     }
   });
@@ -1178,10 +1192,10 @@ document.addEventListener("click", (e) => {
     if (e.target.closest("button, a, .dl-dropdown")) return;
     if (isNightTheme()) {
       const n = spawnMeteorShower();
-      showToast(`✨ 星空彩蛋：已触发 ${n} 颗跨空流星雨`);
+      showToast(homeData.meteors.replace("{count}", n));
     } else {
       spawnBirdFlock(true);
-      showToast("🕊️ 轻风彩蛋：远空飞鸟掠过");
+      showToast(homeData.birds);
     }
   });
 })();
@@ -1219,85 +1233,7 @@ lbNext?.addEventListener("click", () => lbStepHandler?.(1));
 /* ========= 6. SCREEN 2: 3-TAB SHOWCASE STAGE + SYNCED FEATURE RAIL ========= */
 const featuresEl = document.getElementById("features");
 if (featuresEl) {
-  const ds = featuresEl.dataset;
-  const showcaseTabs = [
-    {
-      title: "多场景自动钓鱼与日常",
-      summary: "覆盖海岸巡逻、星空街市绕桥与淡水定点垂钓，搭配日常领奖与任务队列自由编排。",
-      docLabel: "查看自动钓鱼与日常文档",
-      docHref: ds.docFishing,
-      items: [
-        {
-          title: "海岸巡逻自动钓鱼",
-          desc: "离线 AI 全天候识别海域与木码头，支持全部、金边优先或仅金边策略，红线泄力防断线，零饥饿自动进食并汇总渔获。",
-          src: ds.shotFishingCoastal || "/assets/fishing-coastal.png",
-        },
-        {
-          title: "主界面与日常领奖",
-          desc: "左侧集中管理日常领奖与钓鱼预设，右侧常驻日切倒计时、三大工作台入口与全局辅助开关，随昼夜自动适配浅 / 深外观。",
-          srcDay: ds.shotOverviewLight || "/assets/overview-light.png",
-          srcNight: ds.shotOverviewDark || "/assets/overview-dark.png",
-        },
-        {
-          title: "自由编排任务队列",
-          desc: "按日常领取、游戏启停与自动钓鱼分类组合任务，支持拖拽排序、多配置页签与定时运行。",
-          src: ds.shotAddTask || "/assets/add-task.png",
-        },
-      ],
-    },
-    {
-      title: "三大离线规划工作台",
-      summary: "收纳在客户端右侧，不切网页、不卡游戏，种田、杂交与料理进度全部保存在本地。",
-      docLabel: "查看工作台使用手册",
-      docHref: ds.docWorkbenches,
-      items: [
-        {
-          title: "农作物与焕彩果王",
-          desc: "覆盖 17 种作物与 68 种焕彩果王，提供九宫格颜色诱变权重、保底计数与格连菜市收益分配。",
-          src: ds.shotCropWorkbench || "/assets/crop-workbench.png",
-        },
-        {
-          title: "肥料桶 N-P-K 配比",
-          desc: "内置堆肥桶隐藏 N-P-K 与数量分计算器，一键给出零溢出凑档配比方案。",
-          src: ds.shotCropFertilizer || "/assets/crop-fertilizer.png",
-        },
-        {
-          title: "花朵杂交排阵求解",
-          desc: "支持多代杂交树反查、5×5 / 7×7 / 9×9 自由地形障碍涂抹与严格防串色排阵求解，实时估算次日产出期望。",
-          src: ds.shotFlowerWorkbench || "/assets/flower-workbench.png",
-        },
-        {
-          title: "165 道料理全量图鉴",
-          desc: "按分类、厨具、品质、8 种增益触发概率与恢复力气多维速查全部料理食谱。",
-          src: ds.shotCookingWorkbench || "/assets/cooking-workbench.png",
-        },
-        {
-          title: "手头食材双栏反查",
-          desc: "宽屏双栏实时匹配可做料理并自动推导父类，内置钓鱼 / 赶海巡逻自给快捷场景，提示只差 1 料的食谱。",
-          src: ds.shotCookingPantry || "/assets/cooking-pantry.png",
-        },
-      ],
-    },
-    {
-      title: "11 项常驻探索辅助",
-      summary: "手动跑图时按全局快捷键 F9 或鼠标侧键一键启停，执行日常队列期间自动暂停避让。",
-      docLabel: "查看常驻辅助详解",
-      docHref: ds.docResidentAssist,
-      items: [
-        {
-          title: "11 项探索与领奖随行",
-          desc: "涵盖自动对话、拾取、提竿、吃食物、赶海、捕虫、节奏挑战、辅助做菜及足迹/万象领奖，全部独立勾选、即时保存。",
-          src: ds.shotResidentAssist || "/assets/resident-assist.png",
-        },
-        {
-          title: "纯视觉闭环与多套主题",
-          desc: "基于 MaaFramework 纯视觉本地运行，不修改游戏文件；内置中英双语、浅 / 深模式与 8 套官方强调色。",
-          srcDay: ds.shotOverviewDark || "/assets/overview-dark.png",
-          srcNight: ds.shotOverviewLight || "/assets/overview-light.png",
-        },
-      ],
-    },
-  ];
+  const showcaseTabs = homeData.tabs;
 
   let activeTabIdx = 0;
   let activeItemIdx = 0;
@@ -1429,7 +1365,7 @@ if (featuresEl) {
     };
     const showLoadError = () => {
       if (token === shotSwapToken && mobileRailCard) {
-        mobileRailCard.textContent = "截图加载失败，已保留上一张。";
+        mobileRailCard.textContent = homeData.loadError;
       }
     };
     const canDecode = typeof loader.decode === "function";
@@ -1450,7 +1386,10 @@ if (featuresEl) {
   function renderTab(tabIdx, animate = true) {
     activeTabIdx = tabIdx;
     activeItemIdx = 0;
-    segBtns.forEach((b, i) => b.classList.toggle("active", i === tabIdx));
+    segBtns.forEach((b, i) => {
+      b.classList.toggle("active", i === tabIdx);
+      b.setAttribute("aria-selected", String(i === tabIdx));
+    });
     updateIndicator(tabIdx);
 
     const tab = showcaseTabs[tabIdx];
@@ -1458,7 +1397,7 @@ if (featuresEl) {
     if (featSummary) featSummary.textContent = tab.summary;
     if (featDocLink) {
       featDocLink.href = tab.docHref;
-      featDocLink.innerHTML = `${tab.docLabel} <span>↗</span>`;
+      featDocLink.innerHTML = `${escapeHtml(tab.docLabel)} <span>↗</span>`;
     }
 
     if (railList) {
@@ -1466,10 +1405,10 @@ if (featuresEl) {
         <button type="button" class="rail-item${i === 0 ? " active" : ""}" role="tab" aria-selected="${i === 0}" data-item-idx="${i}">
           <div class="rail-item-head">
             <span class="rail-num">0${i + 1}</span>
-            <span class="rail-item-title">${it.title}</span>
+            <span class="rail-item-title">${escapeHtml(it.title)}</span>
           </div>
           <div class="rail-item-body">
-            <div><p class="rail-item-desc">${it.desc}</p></div>
+            <div><p class="rail-item-desc">${escapeHtml(it.desc)}</p></div>
           </div>
         </button>
       `).join("");
@@ -1483,7 +1422,7 @@ if (featuresEl) {
       mobileRailPills.innerHTML = tab.items.map((it, i) => `
         <button type="button" class="mobile-rail-pill${i === 0 ? " active" : ""}" role="tab" aria-selected="${i === 0}" data-item-idx="${i}">
           <span class="mobile-rail-pill-num">0${i + 1}</span>
-          <span>${it.title}</span>
+          <span>${escapeHtml(it.title)}</span>
         </button>
       `).join("");
       mobileRailPills.querySelectorAll(".mobile-rail-pill").forEach((btn) => {
@@ -1784,7 +1723,6 @@ if (docsView) {
     return indexPromise;
   };
 
-  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const highlightTerms = (text, terms) => {
     const safe = escapeHtml(text || "");
     if (!terms.length) return safe;
