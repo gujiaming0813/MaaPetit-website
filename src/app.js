@@ -293,6 +293,7 @@ if (dlWrap && dlCaretBtn && dlMainBtn && dlMainLabel && dlMenu) {
     const below = Math.min(innerHeight, dlWrap.closest(".hero").getBoundingClientRect().bottom) - rect.bottom;
     dlMenu.classList.toggle("above", above > below);
     dlMenu.style.maxHeight = Math.max(above, below) - 16 + "px";
+    dlMenu.scrollTop = 0;
     dlMenu.inert = false;
     dlWrap.classList.add("open");
     dlCaretBtn.setAttribute("aria-expanded", "true");
@@ -338,6 +339,7 @@ if (dlWrap && dlCaretBtn && dlMainBtn && dlMainLabel && dlMenu) {
     tag.className = "dl-option-tag";
     tag.textContent = "当前设备";
     current.firstElementChild.after(tag);
+    dlMenu.prepend(current);
     updateMain();
   });
 
