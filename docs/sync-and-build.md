@@ -74,7 +74,7 @@ const source = path.resolve(process.env.MAAPETIT_SOURCE_DIR || path.join(root, "
 
 构建脚本和浏览器共用 [下载包匹配规则](../src/downloads.js)。Windows x64 和 ARM64 优先使用 ZIP，缺少 ZIP 时使用对应安装程序。Linux x64 和 ARM64 使用 `.tar.gz`。只匹配同一版本的完整安装包，跳过补丁、校验文件和源码。
 
-构建结果写入 `dist/release.json`，版本号和下载链接同步写入首页。浏览器识别设备后，从菜单中的 Windows、Linux、macOS、Android、iOS 和 iPadOS 选项匹配当前平台。没有对应下载时，主入口显示「平台名 暂不支持」，菜单项显示「适配中」并禁用。无法识别时可手动选择。浏览器在空闲时刷新发行信息，缓存 30 分钟。换版时同步移除新版本缺少的下载链接。
+构建结果写入 `dist/release.json`，版本号和下载链接同步写入首页。浏览器识别设备后，从菜单中的 Windows、Linux、macOS 和 Android 选项匹配当前平台。没有对应下载时，主入口显示「平台名 暂不支持」，菜单项显示「适配中」并禁用。苹果移动设备和未识别的设备显示「选择下载版本」，可手动选择可用安装包。浏览器在空闲时刷新发行信息，缓存 30 分钟。换版时同步移除新版本缺少的下载链接。
 
 ## 6. Cloudflare Workers Static Assets 输出规范
 

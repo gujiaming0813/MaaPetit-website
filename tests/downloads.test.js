@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { detectPlatform, selectRelease } from "../src/downloads.js";
 
-test("移动设备优先于 Linux 和 macOS，未知设备不默认下载 Windows", async () => {
+test("Android 优先于 Linux，苹果移动设备和未知设备使用手动选择", async () => {
   for (const [userAgent, platform, maxTouchPoints] of [
     ["Linux; Android 14; Pixel", "android"],
-    ["iPhone; CPU iPhone OS 17 like Mac OS X", "ios"],
-    ["iPad; CPU OS 17 like Mac OS X", "ipados"],
-    ["Macintosh; Intel Mac OS X", "ipados", 5],
+    ["iPhone; CPU iPhone OS 17 like Mac OS X", null],
+    ["iPod touch; CPU iPhone OS 15 like Mac OS X", null],
+    ["iPad; CPU OS 17 like Mac OS X", null],
+    ["Macintosh; Intel Mac OS X", null, 5],
     ["Macintosh; Intel Mac OS X", "macos", 0],
     ["Windows NT 10.0; Win64; x64", "win-x64"],
     ["Windows NT 10.0; ARM64", "win-arm64"],

@@ -927,8 +927,6 @@ const platforms = {
   "linux-arm64": "Linux ARM64",
   macos: "macOS",
   android: "Android",
-  ios: "iOS",
-  ipados: "iPadOS",
 };
 const downloads = selectRelease([snapshot || {}])?.downloads;
 const downloadOptions = Object.entries(platforms).map(([id, label]) => {

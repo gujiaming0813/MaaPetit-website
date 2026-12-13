@@ -1,9 +1,8 @@
 // Android also reports Linux. Desktop-mode iPads report Macintosh with touch support.
 export async function detectPlatform({ userAgent = "", userAgentData, maxTouchPoints }) {
-  if (/Windows Phone/i.test(userAgent)) return null;
+  if (/Windows Phone|iPhone|iPad|iPod/i.test(userAgent)) return null;
   if (userAgentData?.platform === "Android" || /Android/i.test(userAgent)) return "android";
-  if (/iPad/i.test(userAgent) || (/Macintosh/i.test(userAgent) && maxTouchPoints > 1)) return "ipados";
-  if (/iPhone|iPod/i.test(userAgent)) return "ios";
+  if (/Macintosh/i.test(userAgent) && maxTouchPoints > 1) return null;
   if (/Macintosh|Mac OS X/i.test(userAgent)) return "macos";
 
   const os = /Windows/i.test(userAgent) ? "win" : /Linux/i.test(userAgent) ? "linux" : null;
