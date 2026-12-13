@@ -1017,6 +1017,7 @@ body[data-page="not-found"] .dn-switch {
   z-index: 2;
   padding: 10px 22px;
   border-radius: 999px;
+  line-height: 20px;
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-secondary);
@@ -2792,7 +2793,7 @@ body[data-page="not-found"] .dn-switch {
   }
   .seg-wrap { margin-bottom: 14px; }
   .segmented-control { width: 100%; justify-content: space-between; padding: 4px; }
-  .seg-btn { flex: 1; padding: 9px 8px; font-size: 12.5px; text-align: center; }
+  .seg-btn { flex: 1; padding: 9px 8px; font-size: 12.5px; line-height: 17px; text-align: center; }
   .seg-label-full { display: none; }
   .seg-label-short { display: inline; }
 

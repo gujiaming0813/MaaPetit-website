@@ -1,18 +1,6 @@
 const root = document.documentElement;
-const isEn = root.lang === "en";
+let isEn = root.lang === "en";
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-document.querySelector(".lang-switch")?.addEventListener("click", (event) => {
-  const link = event.currentTarget;
-  if (document.body.dataset.page === "home") {
-    const target = new URL(link.href);
-    target.search = location.search;
-    if (isEn) target.searchParams.set("lang", "zh");
-    else target.searchParams.delete("lang");
-    target.hash = location.hash;
-    link.href = target.href;
-  }
-});
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const isNightTheme = () => {
@@ -267,7 +255,7 @@ if (mobileMenuBtn && mobileDrawer) {
 
 /* ========= 3. COMPONENT 03: DOWNLOAD SPLIT BUTTON & DROPDOWN + GITHUB LIVE SYNC ========= */
 const homeDataEl = document.getElementById("home-data");
-const homeData = homeDataEl && JSON.parse(homeDataEl.textContent);
+let homeData = homeDataEl && JSON.parse(homeDataEl.textContent);
 const dlWrap = document.getElementById("dlWrap");
 const dlCaretBtn = document.getElementById("dlCaretBtn");
 const dlMainBtn = document.getElementById("dlMainBtn");
@@ -1220,8 +1208,6 @@ lbNext?.addEventListener("click", () => lbStepHandler?.(1));
 /* ========= 6. SCREEN 2: 3-TAB SHOWCASE STAGE + SYNCED FEATURE RAIL ========= */
 const featuresEl = document.getElementById("features");
 if (featuresEl) {
-  const showcaseTabs = homeData.tabs;
-
   let activeTabIdx = 0;
   let activeItemIdx = 0;
   let shotSwapToken = 0;
@@ -1244,7 +1230,7 @@ if (featuresEl) {
   // Start prefetching when the showcase reaches the viewport, after the opening screen.
   const preloadShowcase = () => runIdle(() => {
     const seen = new Set();
-    showcaseTabs.forEach((tab) => {
+    homeData.tabs.forEach((tab) => {
       tab.items.forEach((it) => {
         [it.src, it.srcDay, it.srcNight].forEach((u) => {
           if (!u || seen.has(u)) return;
@@ -1285,7 +1271,7 @@ if (featuresEl) {
   }
 
   function syncStageVisual(animate = true) {
-    const tab = showcaseTabs[activeTabIdx];
+    const tab = homeData.tabs[activeTabIdx];
     const item = tab.items[activeItemIdx];
     const src = getItemSrc(item);
     const countStr = `${activeItemIdx + 1} / ${tab.items.length}`;
@@ -1299,11 +1285,11 @@ if (featuresEl) {
         const on = i === activeItemIdx;
         el.classList.toggle("active", on);
         el.setAttribute("aria-selected", String(on));
-        if (on && animate && mobileRailPills.clientWidth) {
+        if (on && mobileRailPills.clientWidth) {
           const pill = el.getBoundingClientRect();
           const rail = mobileRailPills.getBoundingClientRect();
           const left = Math.min(0, pill.left - rail.left) + Math.max(0, pill.right - rail.right);
-          mobileRailPills.scrollBy({ left, behavior: left && !reducedMotion.matches ? "smooth" : "auto" });
+          mobileRailPills.scrollBy({ left, behavior: animate && left && !reducedMotion.matches ? "smooth" : "instant" });
         }
       });
     }
@@ -1312,7 +1298,7 @@ if (featuresEl) {
     finishShotSwap?.();
     const token = ++shotSwapToken;
     const showShot = () => {
-      shotImg.src = src;
+      if (shotImg.getAttribute("src") !== src) shotImg.src = src;
       shotImg.alt = item.title;
       if (shotCaption) shotCaption.textContent = item.title;
       if (shotCounter) shotCounter.textContent = countStr;
@@ -1365,21 +1351,21 @@ if (featuresEl) {
   }
 
   function selectTabItem(idx) {
-    const len = showcaseTabs[activeTabIdx].items.length;
+    const len = homeData.tabs[activeTabIdx].items.length;
     activeItemIdx = (idx + len) % len;
     syncStageVisual(true);
   }
 
-  function renderTab(tabIdx, animate = true) {
+  function renderTab(tabIdx, animate = true, itemIdx = 0) {
     activeTabIdx = tabIdx;
-    activeItemIdx = 0;
+    activeItemIdx = itemIdx;
     segBtns.forEach((b, i) => {
       b.classList.toggle("active", i === tabIdx);
       b.setAttribute("aria-selected", String(i === tabIdx));
     });
     updateIndicator(tabIdx);
 
-    const tab = showcaseTabs[tabIdx];
+    const tab = homeData.tabs[tabIdx];
     if (featTitle) featTitle.textContent = tab.title;
     if (featSummary) featSummary.textContent = tab.summary;
     if (featDocLink) {
@@ -1389,7 +1375,7 @@ if (featuresEl) {
 
     if (railList) {
       railList.innerHTML = tab.items.map((it, i) => `
-        <button type="button" class="rail-item${i === 0 ? " active" : ""}" role="tab" aria-selected="${i === 0}" data-item-idx="${i}">
+        <button type="button" class="rail-item${i === itemIdx ? " active" : ""}" role="tab" aria-selected="${i === itemIdx}" data-item-idx="${i}">
           <div class="rail-item-head">
             <span class="rail-num">0${i + 1}</span>
             <span class="rail-item-title">${escapeHtml(it.title)}</span>
@@ -1407,7 +1393,7 @@ if (featuresEl) {
 
     if (mobileRailPills) {
       mobileRailPills.innerHTML = tab.items.map((it, i) => `
-        <button type="button" class="mobile-rail-pill${i === 0 ? " active" : ""}" role="tab" aria-selected="${i === 0}" data-item-idx="${i}">
+        <button type="button" class="mobile-rail-pill${i === itemIdx ? " active" : ""}" role="tab" aria-selected="${i === itemIdx}" data-item-idx="${i}">
           <span class="mobile-rail-pill-num">0${i + 1}</span>
           <span>${escapeHtml(it.title)}</span>
         </button>
@@ -1420,6 +1406,111 @@ if (featuresEl) {
     syncStageVisual(animate);
   }
 
+  // Both homepages share one template. Read the other page once, leaving the
+  // live canvas, controls, screenshot and download URLs in place.
+  const languageLink = document.querySelector(".lang-switch");
+  const translations = new Map();
+  const translationFields = [
+    ["textContent", `head title, .nav-link-label, .qq-item-title, .qq-item-sub, .mobile-drawer-link span:first-child,
+      .hero-slogan, .dl-status-pill, .dl-option-muted span:first-child, .secondary-pill, .scroll-hint-label,
+      .seg-label-full, .seg-label-short, .stage-caption-hint, .stage-caption-mobile-hint,
+      .footer-desc, .footer-credits, .footer-col-title, .footer-links a, .footer-legal`],
+    ["content", 'meta[name="description"], meta[property^="og:"]'],
+    ["href", 'link[rel="canonical"], .brand-wordmark, .lang-switch, .topbar-nav a.nav-link[href^="/"], .mobile-drawer-link[href^="/"], .footer-links a[href^="/"]'],
+    ["aria-label", `#lightbox, #lbPrev, #lbNext, .brand-wordmark, .topbar-nav, .lang-switch, #themeToggle,
+      #mobileMenuBtn, #dlCaretBtn, #segControl, #prevShot, #nextShot, #railList, #mobileRailPills`],
+    ["title", ".lang-switch, #themeToggle, #shotFrame"],
+    ["alt", ".hero-app-logo, #lightboxImg"],
+    ["data-lang", ".lang-switch"],
+  ];
+
+  function readTranslation(page) {
+    const json = page.getElementById("home-data").textContent;
+    const data = JSON.parse(json);
+    const values = translationFields.map(([attr, selector]) =>
+      Array.from(page.querySelectorAll(selector), (el) => attr === "textContent" ? el.textContent : el.getAttribute(attr)));
+    return { data, values, json };
+  }
+
+  function applyTranslation(lang) {
+    const { data, values, json } = translations.get(lang);
+    const y = window.scrollY;
+    const footer = document.querySelector(".site-footer");
+    const atBottom = y + innerHeight >= root.scrollHeight - 1;
+    // Keep the block near the top of the viewport in place when longer text wraps above it.
+    const readingLine = topbarEl.offsetHeight + 56;
+    const blocks = [footer, featDocLink, mobileRailCard, mobileRailPills, railList, featSummary, featTitle, shotFrame, featuresEl];
+    const anchor = blocks.find((el) => el.offsetHeight && el.getBoundingClientRect().top <= readingLine);
+    const anchorTop = anchor?.getBoundingClientRect().top;
+
+    root.lang = lang;
+    isEn = lang === "en";
+    translationFields.forEach(([attr, selector], i) => {
+      document.querySelectorAll(selector).forEach((el, j) => {
+        if (attr === "textContent") el.textContent = values[i][j];
+        else el.setAttribute(attr, values[i][j]);
+      });
+    });
+    homeData = data;
+    homeDataEl.textContent = json;
+    dlMainLabel.textContent = data.downloads[dlMainBtn.dataset.dlPlatform];
+    const tag = dlWrap.querySelector(".dl-option-tag");
+    if (tag) tag.textContent = data.device;
+    renderTab(activeTabIdx, false, activeItemIdx);
+    segIndicator.getAnimations().forEach((animation) => animation.finish());
+
+    const top = anchor ? window.scrollY + anchor.getBoundingClientRect().top - anchorTop : y;
+    window.scrollTo({ top: atBottom ? root.scrollHeight : top, behavior: "instant" });
+  }
+
+  let loadingLanguage = false;
+  languageLink.addEventListener("click", async (event) => {
+    const target = new URL(languageLink.href);
+    target.search = location.search;
+    const preferred = navigator.languages?.[0] || navigator.language;
+    if (isEn && preferred && !/^zh(?:-|$)/i.test(preferred)) target.searchParams.set("lang", "zh");
+    else target.searchParams.delete("lang");
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      target.hash = location.hash;
+      languageLink.href = target.href;
+      return;
+    }
+    event.preventDefault();
+    if (loadingLanguage) return;
+    const lang = isEn ? "zh-CN" : "en";
+    if (!translations.has(lang)) {
+      loadingLanguage = true;
+      try {
+        const response = await fetch(target.pathname, { mode: "same-origin" });
+        if (!response.ok) throw new Error("Homepage unavailable");
+        const page = new DOMParser().parseFromString(await response.text(), "text/html");
+        const next = readTranslation(page);
+        const current = readTranslation(document);
+        if (page.documentElement.lang !== lang ||
+            next.values.some((list, i) => list.length !== current.values[i].length) ||
+            next.data.tabs.length !== homeData.tabs.length ||
+            next.data.tabs.some((tab, i) => tab.items.length !== homeData.tabs[i].items.length)) {
+          throw new Error("Homepage templates differ");
+        }
+        translations.set(root.lang, current);
+        translations.set(lang, next);
+      } catch {
+        showToast(isEn ? "Could not load Chinese. Please try again." : "英文首页加载失败，请重试。");
+        return;
+      } finally {
+        loadingLanguage = false;
+      }
+    }
+    target.hash = location.hash;
+    history.pushState(null, "", target);
+    applyTranslation(lang);
+  });
+
+  window.addEventListener("popstate", () => {
+    const lang = location.pathname.startsWith("/en/") ? "en" : "zh-CN";
+    if (root.lang !== lang && translations.has(lang)) applyTranslation(lang);
+  });
+
   window.syncThemeAwareShot = () => syncStageVisual(false);
 
   segBtns.forEach((btn, idx) => btn.addEventListener("click", () => renderTab(idx, true)));
@@ -1428,7 +1519,7 @@ if (featuresEl) {
 
   shotFrame?.addEventListener("click", () => {
     if (!lightboxEl || !lightboxImg) return;
-    const tab = showcaseTabs[activeTabIdx];
+    const tab = homeData.tabs[activeTabIdx];
     const item = tab.items[activeItemIdx];
     lbStepHandler = (delta) => selectTabItem(activeItemIdx + delta);
     lightboxImg.src = shotImg?.currentSrc || shotImg?.src || getItemSrc(item);
